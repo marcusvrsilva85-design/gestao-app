@@ -1,11 +1,13 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
-const API_URL = 'https://gestao-app-production-a997.up.railway.app';
+const API_URL = 'https://gestao-app-449u.onrender.com';
 
 const api = axios.create({
   baseURL: API_URL,
-  timeout: 10000,
+  // Render Free dorme por inatividade e leva ~1 min para acordar;
+  // 10s estourava o timeout na primeira chamada após o sono.
+  timeout: 60000,
 });
 
 api.interceptors.request.use(async (config) => {

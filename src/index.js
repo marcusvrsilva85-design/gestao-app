@@ -36,6 +36,16 @@ app.get('/health', (req, res) => {
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'troque-isso-em-producao';
 
+// URL pública da API (para callbacks OAuth, webhooks etc.).
+// Render injeta RENDER_EXTERNAL_URL sozinho; PUBLIC_URL permite
+// sobrescrever; RAILWAY_PUBLIC_DOMAIN fica como compatibilidade.
+function publicBaseUrl() {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
+  if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL.replace(/\/$/, '');
+  if (process.env.RAILWAY_PUBLIC_DOMAIN) return `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`;
+  return 'http://localhost:3000';
+}
+
 // ─────────────────────────────────────────────
 // BANCO DE DADOS
 // ─────────────────────────────────────────────
@@ -954,13 +964,11 @@ app.get('/api/strava/auth', autenticar, (req, res) => {
   console.log('[Strava Auth] Todas as vars:', {
     CLIENT_ID:     process.env.STRAVA_CLIENT_ID,
     CLIENT_SECRET: process.env.STRAVA_CLIENT_SECRET ? 'OK' : 'AUSENTE',
-    RAILWAY_DOMAIN: process.env.RAILWAY_PUBLIC_DOMAIN,
+    BASE_URL:      publicBaseUrl(),
   });
 
   const clientId = process.env.STRAVA_CLIENT_ID;
-  const baseUrl  = process.env.RAILWAY_PUBLIC_DOMAIN
-    ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-    : 'http://localhost:3000';
+  const baseUrl  = publicBaseUrl();
 
   const redirectUri = `${baseUrl}/webhook/strava/callback`;
 
@@ -1119,9 +1127,7 @@ app.post('/api/strava/desconectar', autenticar, async (req, res) => {
 // POST /api/strava/registrar-webhook — chamar uma vez para ativar
 app.post('/api/strava/registrar-webhook', autenticar, async (req, res) => {
   try {
-    const baseUrl = process.env.RAILWAY_PUBLIC_DOMAIN
-      ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-      : 'http://localhost:3000';
+    const baseUrl = publicBaseUrl();
     const resultado = await strava.registrarWebhook(`${baseUrl}/webhook/strava`);
     res.json(resultado);
   } catch (err) {

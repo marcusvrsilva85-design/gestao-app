@@ -10,6 +10,16 @@ const fetch = (...args) =>
 
 const STRAVA_API = 'https://www.strava.com/api/v3';
 
+// URL pública da API (para callbacks OAuth).
+// Render injeta RENDER_EXTERNAL_URL sozinho; PUBLIC_URL permite
+// sobrescrever; RAILWAY_PUBLIC_DOMAIN fica como compatibilidade.
+function publicBaseUrl() {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
+  if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL.replace(/\/$/, '');
+  if (process.env.RAILWAY_PUBLIC_DOMAIN) return `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`;
+  return 'http://localhost:3000';
+}
+
 // ─────────────────────────────────────────────
 // MAPEAMENTO: tipo Strava → tipo do nosso app
 // ─────────────────────────────────────────────
@@ -33,9 +43,7 @@ const TIPO_ATIVIDADE = {
 // GERAR URL DE AUTORIZAÇÃO OAUTH
 // ─────────────────────────────────────────────
 function gerarUrlAutorizacao(userId) {
-  const baseUrl = process.env.RAILWAY_PUBLIC_DOMAIN
-    ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
-    : 'http://localhost:3000';
+  const baseUrl = publicBaseUrl();
 
   const redirectUri = `${baseUrl}/webhook/strava/callback`;
 
